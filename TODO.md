@@ -98,9 +98,9 @@ CCMS v0.0.29 updated in test instance:
 * Consider breaking the `fund` field in retrieve responses into `{ id, name }` pairs
 
 
-### As-yet unused CCMS commands
+### Appendix: as-yet unused CCMS commands
 
 * `create user`/`show users` -- I'm not yet sure what users do in CCMS
 * `show version`
-
+* `object_filter` project field and its functionality: probably needs no support here
 
