@@ -17,6 +17,13 @@
           "methods": [
             "GET"
           ],
+          "pathPattern": "/cyclops/ccms-version",
+          "permissionsRequired": []
+        },
+        {
+          "methods": [
+            "GET"
+          ],
           "pathPattern": "/cyclops/tags",
           "permissionsRequired": [
             "cyclops.tags.collection.get"

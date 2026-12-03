@@ -1532,6 +1532,28 @@ func (server *ModCyclopsServer) handleDeleteTrack(w http.ResponseWriter, req *ht
 
 // -----------------------------------------------------------------------------
 
+// handleShowVersion reports the version of the CCMS server that this module
+// is talking to, exactly as CCMS describes itself (e.g. "CCMS v0.0.35"). Like
+// /cyclops/version, it responds with plain text rather than JSON.
+func (server *ModCyclopsServer) handleShowVersion(w http.ResponseWriter, req *http.Request, caption string) error {
+	resp, err := server.sendToCCMS(caption, "show version;")
+	if err != nil {
+		return err
+	}
+
+	result := readResults(resp)[0]
+	for val := range result.Data() {
+		version := mustString(val.Values()[0])
+		server.Log("response", version)
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, _ = fmt.Fprintln(w, version)
+		return nil
+	}
+	return fmt.Errorf("%s: no version in response", caption)
+}
+
+// -----------------------------------------------------------------------------
+
 func unmarshalBody[T any](req *http.Request, data *T) error {
 	b, err := io.ReadAll(req.Body)
 	if err != nil {

@@ -95,12 +95,12 @@ CCMS v0.0.29 updated in test instance:
 * **FIXED**: when inserting into a set, limit should be omitted
 * **NO** Consider making Retrieve responses into regular JSON records
 * **N/A** Support new `holdings_count` attribute
+* **DONE** Add `/cyclops/ccms-version` WSAPI endpoint, using `show version`
 * Consider breaking the `fund` field in retrieve responses into `{ id, name }` pairs
 
 
 ### Appendix: as-yet unused CCMS commands
 
 * `create user`/`show users` -- I'm not yet sure what users do in CCMS
-* `show version`
 * `object_filter` project field and its functionality: probably needs no support here
 
