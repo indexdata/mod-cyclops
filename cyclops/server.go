@@ -67,6 +67,7 @@ func MakeModCyclopsServer(logger *catlogger.Logger, ccmsClient CCMSClient, root 
 			}
 		}
 	})
+	r.Get("/cyclops/ccms-version", server.handler(server.handleShowVersion, "show version"))
 	r.Get("/cyclops/tags", server.handler(server.handleShowTags, "show tags"))
 	r.Post("/cyclops/tags", server.handler(server.handleDefineTag, "define tag"))
 	r.Get("/cyclops/filters", server.handler(server.handleShowFilters, "show filters"))

@@ -494,6 +494,33 @@ func TestHandleShowFiltersInProjectBadIdentifier(t *testing.T) {
 	assertErrContains(t, err, "invalid project identifier")
 }
 
+func TestHandleShowVersion(t *testing.T) {
+	fake := &fakeCCMS{resp: listResponse("CCMS v0.0.35")}
+	server := newTestServer(fake)
+
+	rr := httptest.NewRecorder()
+	err := server.handleShowVersion(rr, jsonRequest("", nil), "show version")
+	if err != nil {
+		t.Fatalf("handleShowVersion returned error: %v", err)
+	}
+
+	assertEqual(t, "command sent to CCMS", fake.lastCmd, "show version;")
+	assertEqual(t, "content type", rr.Header().Get("Content-Type"), "text/plain; charset=utf-8")
+	assertEqual(t, "response body", rr.Body.String(), "CCMS v0.0.35\n")
+}
+
+func TestHandleShowVersionNoRows(t *testing.T) {
+	fake := &fakeCCMS{resp: listResponse()}
+	server := newTestServer(fake)
+
+	rr := httptest.NewRecorder()
+	err := server.handleShowVersion(rr, jsonRequest("", nil), "show version")
+	if err == nil {
+		t.Fatal("expected an error for a response with no rows, got nil")
+	}
+	assertErrContains(t, err, "no version in response")
+}
+
 func TestHandleShowFiltersMissingField(t *testing.T) {
 	fake := &fakeCCMS{resp: namedResponse(
 		[]string{"project", "filter"},

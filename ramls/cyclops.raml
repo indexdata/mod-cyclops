@@ -27,6 +27,16 @@ types:
             text/plain:
               type: string
               example: 7b3d6be1f0c4a29d5e8b3a71c6f4d2e9b8a05c31
+  /ccms-version:
+    description: "The version of the CCMS server that this module is connected to"
+    get:
+      description: "Return the version of the running CCMS server, as reported by its 'show version' command"
+      responses:
+        200:
+          body:
+            text/plain:
+              type: string
+              example: CCMS v0.0.35
   /tags:
     description: "Tags that can be applied to records in a set"
     get:
