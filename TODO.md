@@ -104,14 +104,3 @@ CCMS v0.0.29 updated in test instance:
 * `show version`
 
 
-## Notes on differentiated holdings
-
-From Mallory [on Slack](https://indexdata.slack.com/archives/C0ATJTLEEQZ/p1789410285505789):
-
-* We discussed the different types of holdings (library physical holdings, online holdings, vendor holdings)
-  * Ideally we'd have separate columns for each type, with column display configurable
-  * We'd like to filter by the different types of holdings (so be able to get # of holdings per owner)
-  * The different holdings types / counts should be displayed in the Details screen of the Spectre
-  * To verify the 3 new holdings counts (library 11, online 12, vendor 13), consider exposing the original XML Reservoir record from a Spectre
-    * Nassib will look into backend support
-
