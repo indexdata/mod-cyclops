@@ -7,6 +7,7 @@ import "strconv"
 import "io"
 import "fmt"
 import "net/http"
+import "runtime/debug"
 import "encoding/json"
 import "github.com/go-chi/chi/v5"
 import "github.com/indexdata/ccms"
@@ -1550,6 +1551,56 @@ func (server *ModCyclopsServer) handleShowVersion(w http.ResponseWriter, req *ht
 		return nil
 	}
 	return fmt.Errorf("%s: no version in response", caption)
+}
+
+// -----------------------------------------------------------------------------
+
+// vcsRevision extracts the VCS revision from the build info, failing if the
+// info is absent (as when the binary was built without module support) or
+// carries no revision (as when it was built outside a git checkout). When the
+// build was made from a working tree with uncommitted changes, the revision
+// is suffixed "-dirty", since it does not then fully describe the code.
+func vcsRevision(info *debug.BuildInfo) (string, error) {
+	if info == nil {
+		return "", errors.New("build information not available")
+	}
+
+	revision := ""
+	modified := false
+	for _, setting := range info.Settings {
+		switch setting.Key {
+		case "vcs.revision":
+			revision = setting.Value
+		case "vcs.modified":
+			modified = setting.Value == "true"
+		}
+	}
+
+	if revision == "" {
+		return "", errors.New("VCS revision not recorded in build")
+	}
+	if modified {
+		revision += "-dirty"
+	}
+	return revision, nil
+}
+
+// handleVersion reports the VCS revision that the running server was built
+// from. It does not go through the usual handler wrapper, as it involves
+// neither CCMS nor dummy data.
+func (server *ModCyclopsServer) handleVersion(w http.ResponseWriter, req *http.Request) {
+	info, _ := debug.ReadBuildInfo()
+	revision, err := vcsRevision(info)
+	if err != nil {
+		status := http.StatusInternalServerError
+		w.WriteHeader(status)
+		_, _ = fmt.Fprintln(w, err.Error())
+		server.Log("error", fmt.Sprintf("%s %s: %d %s: %s", req.Method, req.RequestURI, status, http.StatusText(status), err.Error()))
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	_, _ = fmt.Fprintln(w, revision)
 }
 
 // -----------------------------------------------------------------------------

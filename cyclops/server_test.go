@@ -68,6 +68,16 @@ func TestMakeModCyclopsServerStaticRoutes(t *testing.T) {
 	})
 }
 
+// Test binaries are never stamped with VCS information, so through the router
+// /cyclops/version must take its failure path: a 500 with an explanation
+// rather than (as it once did) an empty 200.
+func TestMakeModCyclopsServerVersionWithoutRevision(t *testing.T) {
+	server := newTestServer(&fakeCCMS{})
+	rr := serve(server, httptest.NewRequest(http.MethodGet, "/cyclops/version", nil))
+	assertStatus(t, rr, http.StatusInternalServerError)
+	assertEqual(t, "version body", rr.Body.String(), "VCS revision not recorded in build\n")
+}
+
 // A CCMS-backed route, driven end to end through the router, confirms the
 // constructor connects the path to the right handler and that the handler in
 // turn talks to the wired-in CCMS client.

@@ -8,6 +8,7 @@ import "net/http"
 import "net/http/httptest"
 import "net/url"
 import "reflect"
+import "runtime/debug"
 import "strings"
 import "testing"
 import "github.com/MikeTaylor/catlogger"
@@ -519,6 +520,76 @@ func TestHandleShowVersionNoRows(t *testing.T) {
 		t.Fatal("expected an error for a response with no rows, got nil")
 	}
 	assertErrContains(t, err, "no version in response")
+}
+
+func TestVcsRevision(t *testing.T) {
+	setting := func(key, value string) debug.BuildSetting {
+		return debug.BuildSetting{Key: key, Value: value}
+	}
+
+	t.Run("revision present", func(t *testing.T) {
+		info := &debug.BuildInfo{Settings: []debug.BuildSetting{
+			setting("GOOS", "linux"),
+			setting("vcs.revision", "7b3d6be1f0c4a29d5e8b3a71c6f4d2e9b8a05c31"),
+		}}
+		got, err := vcsRevision(info)
+		if err != nil {
+			t.Fatalf("vcsRevision returned error: %v", err)
+		}
+		assertEqual(t, "revision", got, "7b3d6be1f0c4a29d5e8b3a71c6f4d2e9b8a05c31")
+	})
+
+	t.Run("clean working tree", func(t *testing.T) {
+		info := &debug.BuildInfo{Settings: []debug.BuildSetting{
+			setting("vcs.revision", "7b3d6be1f0c4a29d5e8b3a71c6f4d2e9b8a05c31"),
+			setting("vcs.modified", "false"),
+		}}
+		got, err := vcsRevision(info)
+		if err != nil {
+			t.Fatalf("vcsRevision returned error: %v", err)
+		}
+		assertEqual(t, "revision", got, "7b3d6be1f0c4a29d5e8b3a71c6f4d2e9b8a05c31")
+	})
+
+	// vcs.modified precedes vcs.revision here, as it does not in real build
+	// info, to show that the suffix does not depend on the settings' order.
+	t.Run("modified working tree", func(t *testing.T) {
+		info := &debug.BuildInfo{Settings: []debug.BuildSetting{
+			setting("vcs.modified", "true"),
+			setting("vcs.revision", "7b3d6be1f0c4a29d5e8b3a71c6f4d2e9b8a05c31"),
+		}}
+		got, err := vcsRevision(info)
+		if err != nil {
+			t.Fatalf("vcsRevision returned error: %v", err)
+		}
+		assertEqual(t, "revision", got, "7b3d6be1f0c4a29d5e8b3a71c6f4d2e9b8a05c31-dirty")
+	})
+
+	t.Run("no build info", func(t *testing.T) {
+		_, err := vcsRevision(nil)
+		if err == nil {
+			t.Fatal("expected an error for nil build info, got nil")
+		}
+		assertErrContains(t, err, "build information not available")
+	})
+
+	t.Run("no revision", func(t *testing.T) {
+		info := &debug.BuildInfo{Settings: []debug.BuildSetting{setting("GOOS", "linux")}}
+		_, err := vcsRevision(info)
+		if err == nil {
+			t.Fatal("expected an error for build info with no revision, got nil")
+		}
+		assertErrContains(t, err, "VCS revision not recorded")
+	})
+
+	t.Run("empty revision", func(t *testing.T) {
+		info := &debug.BuildInfo{Settings: []debug.BuildSetting{setting("vcs.revision", "")}}
+		_, err := vcsRevision(info)
+		if err == nil {
+			t.Fatal("expected an error for an empty revision, got nil")
+		}
+		assertErrContains(t, err, "VCS revision not recorded")
+	})
 }
 
 func TestHandleShowFiltersMissingField(t *testing.T) {

@@ -96,6 +96,7 @@ CCMS v0.0.29 updated in test instance:
 * **NO** Consider making Retrieve responses into regular JSON records
 * **N/A** Support new `holdings_count` attribute
 * **DONE** Add `/cyclops/ccms-version` WSAPI endpoint, using `show version`
+* **DONE** Make `/cyclops/version` WSAPI endpoint more robust
 * Consider breaking the `fund` field in retrieve responses into `{ id, name }` pairs
 
 
