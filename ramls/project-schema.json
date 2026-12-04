@@ -35,6 +35,10 @@
       "format": "uri",
       "description": "An optional link to a memorandom of understanding"
     },
+    "object_filter": {
+      "type": "string",
+      "description": "The name of a filter automatically applied to all queries on the project's object set. A filter of this project is named bare, as in the 'filter' field of /cyclops/filters?project=NAME; one of another project is qualified as PROJECT.FILTER"
+    },
     "funds": {
       "type": "array",
       "description": "A list of the project's funds which can be used to action spectres",

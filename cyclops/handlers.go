@@ -925,6 +925,7 @@ type Project struct {
 	Name         string            `json:"name"`
 	Action       ProjectAction     `json:"action"`
 	MouLink      string            `json:"mou_link"`
+	ObjectFilter string            `json:"object_filter"`
 	Funds        []ProjectFund     `json:"funds"`
 	People       []ProjectPerson   `json:"people"`
 	Origins      []ProjectLocation `json:"origins"`
@@ -964,6 +965,25 @@ func string2item(s string) ProjectItem {
 	return ProjectItem{Id: id, Name: name}
 }
 
+// CCMS names a project's object filter in the qualified form
+// "project.filter", but the WSAPI uses the bare filter name, as returned in
+// the "filter" field by /cyclops/filters?project=NAME. A filter belonging to
+// the project itself is therefore presented unqualified; one belonging to
+// some other project keeps its qualification, so that it is not mistaken for
+// a filter of this one.
+func unqualifyFilter(projectId string, filter string) string {
+	return strings.TrimPrefix(filter, projectId+".")
+}
+
+// qualifyFilter is the inverse of unqualifyFilter: a bare filter name is
+// taken to belong to the project, while an already-qualified one is kept.
+func qualifyFilter(projectId string, filter string) string {
+	if filter == "" || strings.Contains(filter, ".") {
+		return filter
+	}
+	return projectId + "." + filter
+}
+
 func (server *ModCyclopsServer) fetchProject(caption string, projectId string) (Project, error) {
 	command := "show project " + projectId + ";"
 	server.Log("command", command)
@@ -989,6 +1009,8 @@ func (server *ModCyclopsServer) fetchProject(caption string, projectId string) (
 			project.Action = ProjectAction(string2item(mustString(value)))
 		case "mou_link":
 			project.MouLink = mustString(value)
+		case "object_filter":
+			project.ObjectFilter = unqualifyFilter(projectId, mustString(value))
 		case "funds":
 			project.Funds = string2array(mustString(value))
 		case "origins":
@@ -1129,11 +1151,20 @@ func project2command(projectId string, project Project, existing Project) (strin
 	if err != nil {
 		return "", err
 	}
+	// An empty object filter means none, which CCMS represents as null.
+	objectFilter := "null"
+	if project.ObjectFilter != "" {
+		objectFilter, err = ident("object filter", qualifyFilter(id, project.ObjectFilter))
+		if err != nil {
+			return "", err
+		}
+	}
 
 	var b strings.Builder
 	b.WriteString("alter project " + id + " alter property title set " + name + ";\n")
 	b.WriteString("alter project " + id + " alter property action set " + action + ";\n")
 	b.WriteString("alter project " + id + " alter property mou_link set " + mouLink + ";\n")
+	b.WriteString("alter project " + id + " alter property object_filter set " + objectFilter + ";\n")
 	err = diffItems(&b, id, "funds", "fund", existing.Funds, project.Funds)
 	if err != nil {
 		return "", err

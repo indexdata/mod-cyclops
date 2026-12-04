@@ -1610,7 +1610,7 @@ func TestHandleCreateProject(t *testing.T) {
 	fake := &fakeCCMS{resp: okResponse()}
 	server := newTestServer(fake)
 
-	body := `{"id":"p1","name":"T","action":{"id":"approve"},"mou_link":"m",` +
+	body := `{"id":"p1","name":"T","action":{"id":"approve"},"mou_link":"m","object_filter":"f",` +
 		`"funds":[{"id":"f1"},{"id":"f2"}],"origins":[{"id":"o1"},{"id":"o2"}],` +
 		`"destinations":[{"id":"d1"}],"tracks":[{"id":"t1"},{"id":"t2"}]}`
 	rr := httptest.NewRecorder()
@@ -1623,6 +1623,7 @@ func TestHandleCreateProject(t *testing.T) {
 		"alter project p1 alter property title set 'T';\n" +
 		"alter project p1 alter property action set approve;\n" +
 		"alter project p1 alter property mou_link set 'm';\n" +
+		"alter project p1 alter property object_filter set p1.f;\n" +
 		"alter project p1 alter property funds add f1;\n" +
 		"alter project p1 alter property funds add f2;\n" +
 		"alter project p1 alter property origins drop all;\n" +
@@ -1683,6 +1684,7 @@ func TestHandleUpdateProject(t *testing.T) {
 	want := "alter project p1 alter property title set 'T';\n" +
 		"alter project p1 alter property action set a;\n" +
 		"alter project p1 alter property mou_link set '';\n" +
+		"alter project p1 alter property object_filter set null;\n" +
 		"alter project p1 alter property origins drop all;\n" +
 		"alter project p1 alter property destinations drop all;\n"
 	assertEqual(t, "command sent to CCMS", fake.lastCmd, want)
@@ -1768,7 +1770,8 @@ func TestHandleUpdateProjectItemDiff(t *testing.T) {
 
 				want := "alter project p1 alter property title set 'T';\n" +
 					"alter project p1 alter property action set a;\n" +
-					"alter project p1 alter property mou_link set '';\n"
+					"alter project p1 alter property mou_link set '';\n" +
+					"alter project p1 alter property object_filter set null;\n"
 				if property == "funds" {
 					want += itemCommands
 				}
@@ -1788,6 +1791,44 @@ func TestHandleUpdateProjectItemDiff(t *testing.T) {
 // -----------------------------------------------------------------------------
 // Handlers with their own response shapes.
 
+// TestObjectFilterQualification checks the translation between the bare
+// filter names used by the WSAPI and the qualified "project.filter" names that
+// CCMS requires: a project's own filters are bare in the WSAPI, while another
+// project's filter keeps its qualification in both directions.
+func TestObjectFilterQualification(t *testing.T) {
+	tests := []struct {
+		name  string
+		wsapi string // as sent to or returned from the WSAPI
+		ccms  string // as sent to or returned from CCMS
+	}{
+		{name: "none", wsapi: "", ccms: ""},
+		{name: "own filter", wsapi: "f", ccms: "p1.f"},
+		{name: "other project's filter", wsapi: "p2.f", ccms: "p2.f"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assertEqual(t, "qualified", qualifyFilter("p1", tc.wsapi), tc.ccms)
+			assertEqual(t, "unqualified", unqualifyFilter("p1", tc.ccms), tc.wsapi)
+		})
+	}
+}
+
+func TestHandleUpdateProjectInvalidObjectFilter(t *testing.T) {
+	fake := &fakeCCMS{resp: okResponse()}
+	server := newTestServer(fake)
+
+	body := `{"name":"T","action":{"id":"a"},"object_filter":"f; drop project p1"}`
+	rr := httptest.NewRecorder()
+	err := server.handleUpdateProject(rr, jsonRequest(body, map[string]string{"projectId": "p1"}), "update project")
+	if err == nil {
+		t.Fatal("expected an error for an invalid object filter identifier, got nil")
+	}
+	assertErrContains(t, err, "invalid object filter identifier")
+
+	// Only the fetch of the existing project may have been sent, not the update.
+	assertEqual(t, "command sent to CCMS", fake.lastCmd, "show project p1;")
+}
+
 func TestHandleFetchProject(t *testing.T) {
 	result := ccms.NewResult("ok")
 	result.AddData([]any{"title", "My Title"})
@@ -1796,6 +1837,7 @@ func TestHandleFetchProject(t *testing.T) {
 	result.AddData([]any{"origins", "seoul:Seoul"})
 	result.AddData([]any{"destinations", ""})
 	result.AddData([]any{"tracks", "t1:Track One|t2:Track Two"})
+	result.AddData([]any{"object_filter", "p1.f"})
 	result.AddData([]any{"bogus", "ignored"}) // exercises the default branch
 	resp := ccms.NewResponse()
 	resp.AddResult(result)
@@ -1824,6 +1866,7 @@ func TestHandleFetchProject(t *testing.T) {
 		Origins:      []ProjectLocation{{Id: "seoul", Name: "Seoul"}},
 		Destinations: []ProjectLocation{},
 		Tracks:       []ProjectTrack{{Id: "t1", Name: "Track One"}, {Id: "t2", Name: "Track Two"}},
+		ObjectFilter: "f",
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("translated response:\n got %+v\nwant %+v", got, want)

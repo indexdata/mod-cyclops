@@ -97,11 +97,11 @@ CCMS v0.0.29 updated in test instance:
 * **N/A** Support new `holdings_count` attribute
 * **DONE** Add `/cyclops/ccms-version` WSAPI endpoint, using `show version`
 * **DONE** Make `/cyclops/version` WSAPI endpoint more robust
+* **DONE** Support the `object_filter` project field
 * Consider breaking the `fund` field in retrieve responses into `{ id, name }` pairs
 
 
 ### Appendix: as-yet unused CCMS commands
 
 * `create user`/`show users` -- I'm not yet sure what users do in CCMS
-* `object_filter` project field and its functionality: probably needs no support here
 

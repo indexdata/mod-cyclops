@@ -6,6 +6,7 @@
     "name": "Purchase"
   },
   "mou_link": "https://www.miketaylor.org.uk/dino/pubs/",
+  "object_filter": "in_print",
   "funds": [
     {
       "id": "345",
